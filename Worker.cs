@@ -40,7 +40,7 @@ public class Worker : BackgroundService
         var queueName = _channel!.QueueDeclare().QueueName;
         _channel.QueueBind(queue: queueName, exchange: _rabbitSettings.Exchange, routingKey: _rabbitSettings.RoutingKeyPattern);
 
-        var consumer = new RabbitMQ.Client.Events.EventingBasicConsumer(_channel);
+        var consumer = new EventingBasicConsumer(_channel);
         consumer.Received += async (model, ea) =>
         {
             var body = ea.Body.ToArray();

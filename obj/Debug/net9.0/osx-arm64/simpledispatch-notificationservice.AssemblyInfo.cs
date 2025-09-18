@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("simpledispatch-notificationservice")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a769e3ccc0c0aefc552b526d6ec6a49f71494c56")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e67c944b89a9927440adb5f09e36dec227ac9e90")]
 [assembly: System.Reflection.AssemblyProductAttribute("simpledispatch-notificationservice")]
 [assembly: System.Reflection.AssemblyTitleAttribute("simpledispatch-notificationservice")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

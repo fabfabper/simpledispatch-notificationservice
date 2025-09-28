@@ -1,5 +1,0 @@
-/Users/fabianperler/simpledispatch/simpledispatch-notificationservice/obj/Debug/net9.0/simpledispatch-notificationservice.csproj.AssemblyReference.cache
-/Users/fabianperler/simpledispatch/simpledispatch-notificationservice/obj/Debug/net9.0/simpledispatch-notificationservice.GeneratedMSBuildEditorConfig.editorconfig
-/Users/fabianperler/simpledispatch/simpledispatch-notificationservice/obj/Debug/net9.0/simpledispatch-notificationservice.AssemblyInfoInputs.cache
-/Users/fabianperler/simpledispatch/simpledispatch-notificationservice/obj/Debug/net9.0/simpledispatch-notificationservice.AssemblyInfo.cs
-/Users/fabianperler/simpledispatch/simpledispatch-notificationservice/obj/Debug/net9.0/simpledispatch-notificationservice.csproj.CoreCompileInputs.cache

@@ -1,51 +1,77 @@
-
-using simpledispatch_notificationservice;
-using RabbitMQ.Client;
-using Microsoft.Extensions.Configuration;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
+using SimpleDispatch.NotificationService.Hubs;
+using SimpleDispatch.NotificationService.Services;
 using System.Net.WebSockets;
 
-
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSingleton<simpledispatch_notificationservice.WebSocketManager>();
 
-// Bind RabbitMQ config
-builder.Services.Configure<RabbitMQSettings>(
-	builder.Configuration.GetSection("RabbitMQ"));
+// Add services to the container
+builder.Services.AddControllers();
+builder.Services.AddSignalR();
 
-builder.Services.AddHostedService<Worker>();
+// Add WebSocket services
+builder.Services.AddSingleton<IWebSocketManager, SimpleDispatch.NotificationService.Services.WebSocketManager>();
 
+// Configure RabbitMQ settings
+builder.Services.Configure<RabbitMQSettings>(builder.Configuration.GetSection("RabbitMQ"));
 
+// Add RabbitMQ services
+builder.Services.AddSingleton<IRabbitMQService, RabbitMQService>();
+builder.Services.AddHostedService<RabbitMQConsumerService>();
+
+// Add CORS
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "https://localhost:3001")
+               .AllowAnyHeader()
+               .AllowAnyMethod()
+               .AllowCredentials();
+    });
+});
 
 var app = builder.Build();
 
-// WebSocket endpoint
-app.UseWebSockets();
-app.Map("/ws", async context =>
+// Configure the HTTP request pipeline
+if (app.Environment.IsDevelopment())
 {
-	if (context.WebSockets.IsWebSocketRequest)
-	{
-	var wsManager = context.RequestServices.GetRequiredService<simpledispatch_notificationservice.WebSocketManager>();
-		var socket = await context.WebSockets.AcceptWebSocketAsync();
-		var id = Guid.NewGuid().ToString();
-		wsManager.AddSocket(id, socket);
-		var buffer = new byte[1024 * 4];
-		while (socket.State == WebSocketState.Open)
-		{
-			var result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
-			if (result.MessageType == WebSocketMessageType.Close)
-			{
-				wsManager.RemoveSocket(id);
-				await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closed by client", CancellationToken.None);
-			}
-		}
-	}
-	else
-	{
-		context.Response.StatusCode = 400;
-	}
+    app.UseDeveloperExceptionPage();
+}
+
+app.UseHttpsRedirection();
+app.UseCors();
+app.UseRouting();
+
+// Enable WebSocket support
+app.UseWebSockets();
+
+// WebSocket middleware
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/ws")
+    {
+        if (context.WebSockets.IsWebSocketRequest)
+        {
+            var webSocketManager = context.RequestServices.GetRequiredService<IWebSocketManager>();
+            using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
+            await webSocketManager.HandleWebSocketAsync(webSocket);
+        }
+        else
+        {
+            context.Response.StatusCode = 400;
+        }
+    }
+    else
+    {
+        await next(context);
+    }
 });
+
+app.UseAuthorization();
+app.MapControllers();
+app.MapHub<NotificationHub>("/notificationHub");
+
+// Serve static files
+app.UseStaticFiles();
 
 app.Run();

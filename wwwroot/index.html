@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>WebSocket Test Client</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .container {
+        border: 1px solid #ccc;
+        padding: 20px;
+        margin: 10px 0;
+        border-radius: 5px;
+      }
+      .messages {
+        height: 300px;
+        overflow-y: scroll;
+        border: 1px solid #ddd;
+        padding: 10px;
+        background-color: #f9f9f9;
+      }
+      .message {
+        margin: 5px 0;
+        padding: 5px;
+        background-color: white;
+        border-radius: 3px;
+      }
+      input,
+      button {
+        padding: 10px;
+        margin: 5px;
+      }
+      input[type="text"] {
+        width: 300px;
+      }
+      .status {
+        font-weight: bold;
+        margin: 10px 0;
+      }
+      .connected {
+        color: green;
+      }
+      .disconnected {
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>WebSocket Test Client</h1>
+
+    <div class="container">
+      <h3>Connection Status</h3>
+      <div id="status" class="status disconnected">Disconnected</div>
+      <button id="connectBtn">Connect</button>
+      <button id="disconnectBtn" disabled>Disconnect</button>
+    </div>
+
+    <div class="container">
+      <h3>Send Message</h3>
+      <input
+        type="text"
+        id="messageInput"
+        placeholder="Enter message..."
+        disabled
+      />
+      <button id="sendBtn" disabled>Send Message</button>
+    </div>
+
+    <div class="container">
+      <h3>Messages</h3>
+      <div id="messages" class="messages"></div>
+      <button id="clearBtn">Clear Messages</button>
+    </div>
+
+    <script>
+      let websocket = null;
+      const statusDiv = document.getElementById("status");
+      const connectBtn = document.getElementById("connectBtn");
+      const disconnectBtn = document.getElementById("disconnectBtn");
+      const messageInput = document.getElementById("messageInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const messagesDiv = document.getElementById("messages");
+      const clearBtn = document.getElementById("clearBtn");
+
+      function addMessage(message, type = "received") {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = "message";
+        const timestamp = new Date().toLocaleTimeString();
+        messageDiv.innerHTML = `<strong>[${timestamp}] ${type.toUpperCase()}:</strong> ${message}`;
+        messagesDiv.appendChild(messageDiv);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+
+      function updateStatus(connected) {
+        if (connected) {
+          statusDiv.textContent = "Connected";
+          statusDiv.className = "status connected";
+          connectBtn.disabled = true;
+          disconnectBtn.disabled = false;
+          messageInput.disabled = false;
+          sendBtn.disabled = false;
+        } else {
+          statusDiv.textContent = "Disconnected";
+          statusDiv.className = "status disconnected";
+          connectBtn.disabled = false;
+          disconnectBtn.disabled = true;
+          messageInput.disabled = true;
+          sendBtn.disabled = true;
+        }
+      }
+
+      function connect() {
+        const wsUrl = `ws://${window.location.host}/ws`;
+        websocket = new WebSocket(wsUrl);
+
+        websocket.onopen = function (event) {
+          addMessage("Connected to WebSocket server", "system");
+          updateStatus(true);
+        };
+
+        websocket.onmessage = function (event) {
+          addMessage(event.data, "received");
+        };
+
+        websocket.onclose = function (event) {
+          addMessage("Connection closed", "system");
+          updateStatus(false);
+          websocket = null;
+        };
+
+        websocket.onerror = function (error) {
+          addMessage(`Error: ${error}`, "error");
+        };
+      }
+
+      function disconnect() {
+        if (websocket) {
+          websocket.close();
+        }
+      }
+
+      function sendMessage() {
+        if (websocket && websocket.readyState === WebSocket.OPEN) {
+          const message = messageInput.value.trim();
+          if (message) {
+            websocket.send(message);
+            addMessage(message, "sent");
+            messageInput.value = "";
+          }
+        }
+      }
+
+      // Event listeners
+      connectBtn.addEventListener("click", connect);
+      disconnectBtn.addEventListener("click", disconnect);
+      sendBtn.addEventListener("click", sendMessage);
+      clearBtn.addEventListener("click", () => {
+        messagesDiv.innerHTML = "";
+      });
+
+      messageInput.addEventListener("keypress", function (event) {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      });
+
+      // Initialize
+      updateStatus(false);
+    </script>
+  </body>
+</html>
